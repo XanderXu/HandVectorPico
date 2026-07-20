@@ -1,16 +1,16 @@
-# Compiled class file
+# ---- Build outputs ----
+# Gradle / Android build artifacts (must never be committed)
+.gradle/
+build/
+*/build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
 *.class
 
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
+# Package archives
 *.jar
 *.war
 *.nar
@@ -19,9 +19,38 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# But preserve the gradle wrapper jar (needed to run ./gradlew after a fresh clone)
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- Local configuration (machine-specific) ----
+local.properties
+*.iml
+
+# ---- IDE / editor ----
+.idea/
+.zcode/
+.DS_Store
+.cxx/
+.externalNativeBuild/
+.vscode/
+
+# ---- Kotlin caches ----
+.kotlin/
+
+# ---- Logs / crash dumps ----
+*.log
+*.ctxt
 hs_err_pid*
 replay_pid*
 
-# Kotlin Gradle plugin data, see https://kotlinlang.org/docs/whatsnew20.html#new-directory-for-kotlin-data-in-gradle-projects
-.kotlin/
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# ---- ProGuard / captures ----
+captures/
+proguard/
+
+# ---- Release signing (never commit) ----
+*.keystore
+*.jks
+keystore.properties

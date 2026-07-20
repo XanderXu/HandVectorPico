@@ -28,7 +28,16 @@ import com.pico.spatial.tracking.hand.HandPose
  */
 object PicoHandAdapter {
 
-    fun toHVHandInfo(pose: HandPose, chirality: HVChirality): HVHandInfo? {
+    fun toHVHandInfo(pose: HandPose, chirality: HVChirality): HVHandInfo? = try {
+        toHVHandInfoOrThrow(pose, chirality)
+    } catch (t: Throwable) {
+        // Degenerate hand data (collapsed joints, NaN positions, etc.) can throw
+        // mid-conversion. Swallow it for this frame so the render loop survives —
+        // the next frame with valid tracking will succeed.
+        null
+    }
+
+    private fun toHVHandInfoOrThrow(pose: HandPose, chirality: HVChirality): HVHandInfo? {
         // 1. Collect PICO joint positions keyed by HandJoint.Index.
         val byIndex = HashMap<HandJoint.Index, Vec3>()
         for (j in pose.handJoints) {

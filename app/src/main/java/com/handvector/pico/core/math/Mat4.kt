@@ -94,7 +94,11 @@ data class Mat4(val m: FloatArray = FloatArray(16)) {
         inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5]
 
         var det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12]
-        require(kotlin.math.abs(det) > 1e-20f) { "Matrix is singular; cannot invert" }
+        // A singular matrix (det ≈ 0) happens when joint positions collapse — e.g. the
+        // first few hand-tracking frames where multiple joints share the same point,
+        // making a bone-direction basis vector zero. Rather than crash the whole app
+        // mid-render, fall back to identity so this frame is simply skipped upstream.
+        if (kotlin.math.abs(det) < 1e-20f) return IDENTITY
         det = 1f / det
         for (i in 0..15) inv[i] *= det
         return Mat4(inv)
