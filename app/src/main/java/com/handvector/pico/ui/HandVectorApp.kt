@@ -1,0 +1,61 @@
+package com.handvector.pico.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
+import com.pico.spatial.ui.foundation.dsl.Form
+import com.pico.spatial.ui.foundation.dsl.SpatialAppScope
+import com.pico.spatial.ui.foundation.dsl.Stage
+import com.pico.spatial.ui.foundation.dsl.WindowContainer
+import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
+
+/**
+ * Top-level spatial app layout. Three containers cooperate:
+ *
+ *   - DefaultWindowContainer → [HomePanel]     (entry; opens/closes the Stage)
+ *   - Stage(HandMatchStage)                    (where hand tracking runs + scores computed)
+ *   - WindowContainer(ResultWindow) → [ResultPanel]  (floating scores; opened with the Stage)
+ *
+ * State is shared across containers via [MatchStore]. This is what
+ * [com.pico.spatial.ui.foundation.dsl.launch] is pointed at from
+ * [com.handvector.pico.platform.SpatialApplication].
+ */
+fun mainApp(scope: SpatialAppScope) =
+    with(scope) {
+        DefaultWindowContainer {
+            PicoTheme {
+                Bootstrap()
+                HomePanel()
+            }
+        }
+        Stage(HandMatchStage.Id) {
+            PicoTheme {
+                HandMatchStage()
+            }
+        }
+        WindowContainer(
+            id = ResultWindow.Id,
+            form = Form.Planar,
+            defaultSize = WindowContainerSize(560.dp, 720.dp),
+        ) {
+            PicoTheme {
+                ResultPanel()
+            }
+        }
+    }
+
+/**
+ * Loads the built-in gestures once on first composition and publishes them to
+ * [MatchStore] as matching targets. Kept in the default window so the assets are
+ * ready before the Stage opens.
+ */
+@Composable
+private fun Bootstrap() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        BuiltinGestures.load(context)
+    }
+}

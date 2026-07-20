@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_spatialui_close">关闭</string>
+    <string name="sdk_spatialui_datepicker_month">月</string>
+    <string name="sdk_spatialui_datepicker_ok">确认</string>
+    <string name="sdk_spatialui_datepicker_select_time">选择月份</string>
+    <string name="sdk_spatialui_datepicker_year">年</string>
+    <string name="sdk_spatialui_decrease">减小</string>
+    <string name="sdk_spatialui_increase">增大</string>
+    <string name="sdk_spatialui_link_semantic">链接</string>
+    <string name="sdk_spatialui_pagecontrol_semantic">页面控制</string>
+    <string name="sdk_spatialui_switch_semantic_close">关闭</string>
+    <string name="sdk_spatialui_switch_semantic_open">打开</string>
+</resources>

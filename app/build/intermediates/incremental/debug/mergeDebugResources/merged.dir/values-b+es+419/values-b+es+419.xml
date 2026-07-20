@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_spatialui_close">Cerrar</string>
+    <string name="sdk_spatialui_datepicker_month">Mes</string>
+    <string name="sdk_spatialui_datepicker_ok">Confirmar</string>
+    <string name="sdk_spatialui_datepicker_select_time">Selecciona el mes</string>
+    <string name="sdk_spatialui_datepicker_year">Año</string>
+    <string name="sdk_spatialui_decrease">Reducir</string>
+    <string name="sdk_spatialui_increase">Aumentar</string>
+    <string name="sdk_spatialui_link_semantic">Enlace</string>
+    <string name="sdk_spatialui_pagecontrol_semantic">Control de página</string>
+    <string name="sdk_spatialui_switch_semantic_close">Desactivar</string>
+    <string name="sdk_spatialui_switch_semantic_open">Activar</string>
+</resources>
