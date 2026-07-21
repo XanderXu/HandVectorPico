@@ -63,6 +63,46 @@ data class HVHandJsonModel(
         return HVHandInfo(chirality, allJoints, transform)
     }
 
+    /**
+     * Serialize this model back to the JSON string form matching the BuiltinHand.json
+     * schema (column-major 4×4 transforms, 26 joints). Inverse of [Companion.fromJson].
+     */
+    fun toJsonString(): String {
+        val sb = StringBuilder()
+        sb.append('{')
+        sb.append("\"name\":\"").append(escape(name)).append("\",")
+        sb.append("\"chirality\":\"").append(chirality.codableName).append("\",")
+        description?.let { sb.append("\"description\":\"").append(escape(it)).append("\",") }
+        sb.append("\"transform\":").append(matToJson(transform))
+        sb.append(",\"joints\":[")
+        joints.forEachIndexed { i, jm ->
+            if (i > 0) sb.append(',')
+            sb.append("{\"name\":\"").append(escape(jm.name)).append("\",")
+            sb.append("\"isTracked\":").append(jm.isTracked).append(',')
+            sb.append("\"transform\":").append(matToJson(jm.transform)).append('}')
+        }
+        sb.append("]}")
+        return sb.toString()
+    }
+
+    private fun matToJson(m: Mat4): String {
+        val sb = StringBuilder("[")
+        for (col in 0..3) {
+            if (col > 0) sb.append(',')
+            sb.append('[')
+            for (row in 0..3) {
+                if (row > 0) sb.append(',')
+                sb.append(m[col, row])
+            }
+            sb.append(']')
+        }
+        sb.append(']')
+        return sb.toString()
+    }
+
+    private fun escape(s: String): String =
+        s.replace("\\", "\\\\").replace("\"", "\\\"")
+
     companion object {
         /**
          * Parse a single pose JSON string into one model.

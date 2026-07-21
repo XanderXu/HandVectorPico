@@ -116,7 +116,7 @@ object HandMatchStage {
                     data = data,
                     targets = targets,
                     method = MatchStore.method.value,
-                    activeHand = MatchStore.activeHand.value,
+                    mirror = MatchStore.mirrorMode.value,
                     status = MatchStore.snapshot.value.status,
                 )
                 MatchStore.snapshot.value = snapshot
@@ -153,10 +153,10 @@ object HandMatchStage {
     }
 
     private suspend fun runRecording(provider: HandTrackingProvider) {
-        val activeHand = MatchStore.activeHand.value
-        val chirality = when (activeHand) {
+        val recordHand = MatchStore.recordHand.value
+        val chirality = when (recordHand) {
             ActiveHand.LEFT -> HVChirality.LEFT
-            else -> HVChirality.RIGHT
+            ActiveHand.RIGHT -> HVChirality.RIGHT
         }
         for (n in 3 downTo 1) {
             MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "录制倒计时：$n")
@@ -166,10 +166,9 @@ object HandMatchStage {
         var captured: com.handvector.pico.core.HVHandInfo? = null
         while (captured == null && attempts < 30) {
             val data = provider.latestData
-            val pose = when (activeHand) {
+            val pose = when (recordHand) {
                 ActiveHand.LEFT -> data.left
                 ActiveHand.RIGHT -> data.right
-                ActiveHand.AUTO -> data.right ?: data.left
             }
             if (pose != null) {
                 captured = com.handvector.pico.adapter.PicoHandAdapter.toHVHandInfo(pose, chirality)
@@ -189,6 +188,9 @@ object HandMatchStage {
         val name = "recorded_${System.currentTimeMillis()}"
         MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "录制成功：$name")
         delay(1200)
+        // Build the JSON model and stash its string form for the "view JSON" window.
+        val jsonModel = HVHandJsonModel.fromHandInfo(name = name, hand = captured)
+        MatchStore.lastRecordedJson.value = jsonModel.toJsonString()
         MatchStore.addRecordedGesture(RecordedGesture(key = "★", label = name, hand = captured))
         MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "")
     }
