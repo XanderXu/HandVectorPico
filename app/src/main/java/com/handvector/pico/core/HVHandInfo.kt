@@ -63,9 +63,13 @@ data class HVHandInfo(
             fun get(name: HVJointName): HVJointInfo =
                 joints[name] ?: error("missing joint $name")
 
+            // Forearm joints are optional on PICO (no forearm tracking). When absent
+            // their bone vectors are left as zero, and matching — which only ever
+            // selects finger joints — naturally ignores them. The vector array stays
+            // size 27 so vectorEndTo(name) indexing is unchanged.
             val wrist = get(HVJointName.WRIST)
-            val forearmArm = get(HVJointName.FOREARM_ARM)
-            val forearmWrist = get(HVJointName.FOREARM_WRIST)
+            val forearmArm = joints[HVJointName.FOREARM_ARM]
+            val forearmWrist = joints[HVJointName.FOREARM_WRIST]
 
             val thumbKnuckle = get(HVJointName.THUMB_KNUCKLE)
             val thumbIntermediateBase = get(HVJointName.THUMB_INTERMEDIATE_BASE)
@@ -102,8 +106,11 @@ data class HVHandInfo(
                 vectors.add(v.normalize())
             }
 
-            // Forearm and wrist
-            addVector(forearmArm, wrist)
+            /** Append a zero vector to keep index alignment when a forearm joint is absent. */
+            fun addZero() { vectors.add(Vec3.ZERO) }
+
+            // Forearm and wrist (index 0). PICO has no forearm → zero when absent.
+            if (forearmArm != null) addVector(forearmArm, wrist) else addZero()
 
             // Thumb
             addVector(wrist, thumbKnuckle)
@@ -139,9 +146,13 @@ data class HVHandInfo(
             addVector(littleIntermediateBase, littleIntermediateTip)
             addVector(littleIntermediateTip, littleTip)
 
-            // Forearm vectors
-            addVector(forearmArm, forearmWrist)
-            addVector(forearmWrist, forearmArm)
+            // Forearm vectors (indices 25, 26). PICO has no forearm → zero when absent.
+            if (forearmArm != null && forearmWrist != null) {
+                addVector(forearmArm, forearmWrist)
+                addVector(forearmWrist, forearmArm)
+            } else {
+                addZero(); addZero()
+            }
 
             require(vectors.size == 27) { "expected 27 vectors, got ${vectors.size}" }
             return vectors

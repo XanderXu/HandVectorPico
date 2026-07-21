@@ -46,8 +46,9 @@ object PicoHandAdapter {
         val wristPos = byIndex[HandJoint.Index.WRIST] ?: return null
         if (!wristPos.isFinite()) return null
 
-        // 2. Map PICO positions onto ARKit joint names; synthesise the two forearm
-        //    joints PICO doesn't provide (same scheme as VisionSimHands).
+        // 2. Map PICO positions onto ARKit joint names. PICO has no forearm joints;
+        // we deliberately omit them (matching ignores forearm), so the resulting
+        // HVHandInfo has 25 joints instead of 27.
         val p = HashMap<HVJointName, Vec3>()
         for ((hvName, picoIndex) in DIRECT_MAP) {
             byIndex[picoIndex]?.let { p[hvName] = it }
@@ -55,9 +56,8 @@ object PicoHandAdapter {
         val middleKnuckle = p[HVJointName.MIDDLE_KNUCKLE] ?: return null
         val indexKnuckle = p[HVJointName.INDEX_KNUCKLE] ?: return null
         val ringKnuckle = p[HVJointName.RING_KNUCKLE] ?: return null
-        p[HVJointName.FOREARM_WRIST] = wristPos
-        p[HVJointName.FOREARM_ARM] = wristPos * 3f - middleKnuckle * 2f
-        if (p.size < HVJointName.ALL.size) return null
+        val required = HVJointName.ALL - setOf(HVJointName.FOREARM_WRIST, HVJointName.FOREARM_ARM)
+        if (!required.all { it in p }) return null
 
         // 3. Build the wrist (root) frame in ARKit's chirality convention: the X axis
         //    points wrist→middle-knuckle, the Z axis points index-knuckle→ring-knuckle,
@@ -89,7 +89,9 @@ object PicoHandAdapter {
             }
             allJoints[name] = HVJointInfo(name, isTracked = true, anchor, toParent)
         }
-        if (allJoints.size < HVJointName.ALL.size) return null
+        // Require all non-forearm joints (forearm is intentionally absent on PICO).
+        val requiredOut = HVJointName.ALL - setOf(HVJointName.FOREARM_WRIST, HVJointName.FOREARM_ARM)
+        if (!requiredOut.all { it in allJoints }) return null
         return HVHandInfo(chirality, allJoints, root)
     }
 
@@ -111,10 +113,8 @@ object PicoHandAdapter {
         fun frame(x: Vec3, y: Vec3, z: Vec3, pos: Vec3): Mat4 =
             Mat4.fromBasisTranslation(x, y, z, pos)
 
-        // wrist + forearm (forearm flips the X/Z columns of the root, per VisionSimHands).
+        // wrist only — PICO has no forearm joints, so we don't emit forearm* entries.
         out[HVJointName.WRIST] = root
-        out[HVJointName.FOREARM_WRIST] = frame(-root.basisX, root.basisY, -root.basisZ, p.getValue(HVJointName.FOREARM_WRIST))
-        out[HVJointName.FOREARM_ARM] = frame(-root.basisX, root.basisY, -root.basisZ, p.getValue(HVJointName.FOREARM_ARM))
 
         // Palm center used to orient the thumb.
         val palmCenter = (

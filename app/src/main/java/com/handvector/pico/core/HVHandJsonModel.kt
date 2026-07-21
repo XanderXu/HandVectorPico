@@ -59,7 +59,11 @@ data class HVHandJsonModel(
                 transformToParent = parentRelative,
             )
         }
-        if (allJoints.size < HVJointName.ALL.size) return null
+        // Forearm joints (forearmWrist/forearmArm) are optional — PICO hand tracking
+        // doesn't provide them, and recordings made on PICO won't contain them. Only
+        // require the non-forearm joints to be present.
+        val required = HVJointName.ALL - setOf(HVJointName.FOREARM_WRIST, HVJointName.FOREARM_ARM)
+        if (!required.all { it in allJoints }) return null
         return HVHandInfo(chirality, allJoints, transform)
     }
 

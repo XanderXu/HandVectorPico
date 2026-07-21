@@ -106,6 +106,14 @@ fun ResultPanel() {
     val mirror by MatchStore.mirrorMode
     val recordHand by MatchStore.recordHand
     val lastJson by MatchStore.lastRecordedJson
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // Persist each new recording to internal storage so it reloads on next launch.
+    androidx.compose.runtime.LaunchedEffect(lastJson) {
+        val json = lastJson ?: return@LaunchedEffect
+        val name = MatchStore.lastRecordedName.value ?: return@LaunchedEffect
+        RecordedGestureStore.save(context, name, json)
+    }
 
     Column(
         modifier = Modifier
@@ -291,38 +299,33 @@ private fun FingerShapeRowView(r: FingerShapeRow) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(fingerLabel(r.finger), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         ScalarBar("curl", r.fullCurl)
-        ScalarText("base", r.baseCurl)
-        ScalarText("tip", r.tipCurl)
-        ScalarText("pinch", r.pinch)
-        ScalarText("spread", r.spread)
+        ScalarBar("base", r.baseCurl)
+        ScalarBar("tip", r.tipCurl)
+        ScalarBar("pinch", r.pinch)
+        ScalarBar("spread", r.spread)
     }
 }
 
+/**
+ * One labeled progress bar. [value] is null where the scalar doesn't apply (pinch for
+ * thumb, spread for little finger) — in that case the bar stays empty and shows "—".
+ */
 @Composable
-private fun ScalarBar(label: String, value: Float) {
+private fun ScalarBar(label: String, value: Float?) {
+    val v = value?.coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, color = TextDim, fontSize = 10.sp)
         Box(
             modifier = Modifier.weight(1f).height(4.dp).background(BarBg, RoundedCornerShape(2.dp)),
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).height(4.dp)
-                    .background(BarFg, RoundedCornerShape(2.dp)),
-            )
+            if (v != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(v).height(4.dp)
+                        .background(BarFg, RoundedCornerShape(2.dp)),
+                )
+            }
         }
-        Text("%.2f".format(value), color = TextDim, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun ScalarText(label: String, value: Float?) {
-    val (text, color) = if (value == null) "—" to TextDim else "%.2f".format(value) to TextPrimary
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, color = TextDim, fontSize = 10.sp)
-        Text(text, color = color, fontSize = 10.sp)
+        Text(if (v == null) "—" else "%.2f".format(v), color = if (v == null) TextDim else TextPrimary, fontSize = 10.sp)
     }
 }
 

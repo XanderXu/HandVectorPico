@@ -86,7 +86,7 @@ object HandMatchStage {
         val provider = remember { HandTrackingProvider() }
         val latestData = remember { mutableStateOf(HandTrackingData(null, null, 0L)) }
         // Pool of joint-sphere entities, created lazily in SpatialView.initial.
-        var pool by remember { mutableStateOf<JointSpherePool?>(null) }
+        var pool by remember { mutableStateOf<JointCubePool?>(null) }
 
         DisposableEffect(provider) {
             provider.start()
@@ -106,7 +106,7 @@ object HandMatchStage {
         SpatialView(
             modifier = Modifier.fillMaxSize(),
             initial = { content, _ ->
-                val p = JointSpherePool.create(content)
+                val p = JointCubePool.create(content)
                 pool = p
             },
             update = { _, _ ->
@@ -191,38 +191,49 @@ object HandMatchStage {
         // Build the JSON model and stash its string form for the "view JSON" window.
         val jsonModel = HVHandJsonModel.fromHandInfo(name = name, hand = captured)
         MatchStore.lastRecordedJson.value = jsonModel.toJsonString()
+        MatchStore.lastRecordedName.value = name
         MatchStore.addRecordedGesture(RecordedGesture(key = "★", label = name, hand = captured))
         MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "")
     }
 }
 
 /**
- * A pool of small sphere entities used to visualize the tracked joints of one hand.
- * We cap at 21 spheres (PICO's joint count excluding the synthetic forearm pair) and
- * reposition them each frame; unused spheres are disabled.
+ * A pool of small axis-color cube entities used to visualize the tracked joints of
+ * one hand. Each cube's six faces are different colors (port of Remy-Pico's
+ * `createAxisColorCube`), so a joint's orientation is visible at a glance. We cap
+ * at 21 cubes (PICO's joint count) and reposition + re-orient them each frame;
+ * unused cubes are disabled.
  */
-private class JointSpherePool(
+private class JointCubePool(
     private val root: Entity,
-    private val leftSpheres: List<Entity>,
-    private val rightSpheres: List<Entity>,
+    private val leftCubes: List<Entity>,
+    private val rightCubes: List<Entity>,
     private val mesh: MeshResource,
     private val material: UnlitMaterial,
 ) {
     fun apply(pose: com.pico.spatial.tracking.hand.HandPose?, useLeft: Boolean) {
-        val spheres = if (useLeft) leftSpheres else rightSpheres
+        val cubes = if (useLeft) leftCubes else rightCubes
         if (pose == null) {
-            spheres.forEach { it.enabled = false }
+            cubes.forEach { it.enabled = false }
             return
         }
-        val joints = pose.handJoints
-        for (i in spheres.indices) {
-            val joint = joints.getOrNull(i)
-            val sphere = spheres[i]
+        // Look up each joint explicitly by HandJoint.Index rather than relying on the
+        // handJoints list order/length — that list can omit untracked joints, which
+        // would shift positions and drop later fingers (e.g. the little finger).
+        for ((i, index) in SHOWN_JOINTS.withIndex()) {
+            val cube = cubes[i]
+            val joint = runCatching { pose.joint(index) }.getOrNull()
             if (joint == null || !joint.position.isUsable()) {
-                sphere.enabled = false
+                cube.enabled = false
             } else {
-                sphere.enabled = true
-                sphere.components[TransformComponent::class.java]?.setPosition(joint.position)
+                cube.enabled = true
+                cube.components[TransformComponent::class.java]?.let { tc ->
+                    // PICO joint positions/rotations are in world space; the Stage's
+                    // entity tree has its own origin, so convert world→local via the
+                    // pool root (same pattern as Remy-Pico's HandInteractionLayer).
+                    tc.setPosition(root.convertPositionFrom(joint.position, null))
+                    tc.setQuaternion(root.convertRotationFrom(joint.rotation, null))
+                }
             }
         }
     }
@@ -234,24 +245,45 @@ private class JointSpherePool(
     }
 
     companion object {
-        private const val SPHERE_COUNT = 21
-        private const val SPHERE_RADIUS = 0.012f
+        /** Wrist + 4 joints per finger × 5 fingers = 25 (PICO hand without PALM). */
+        private const val CUBE_COUNT = 25
 
-        fun create(content: com.pico.spatial.core.container.SpatialViewContent): JointSpherePool {
-            val mesh = MeshResource.createSphere(SPHERE_RADIUS)
-            val leftMat = UnlitMaterial.create().apply { setBaseColor(Color4(0.2f, 0.8f, 0.35f, 1f)) }
-            val rightMat = UnlitMaterial.create().apply { setBaseColor(Color4(0.2f, 0.55f, 1f, 1f)) }
+        /**
+         * The 21 joints to visualize, explicitly enumerated so the little finger is
+         * never skipped. (Order is irrelevant to lookup but kept finger-by-finger for
+         * readability.) PALM is excluded — it overlaps the wrist/middle area and adds
+         * visual noise.
+         */
+        private val SHOWN_JOINTS: List<HandJoint.Index> = listOf(
+            HandJoint.Index.WRIST,
+            HandJoint.Index.THUMB_METACARPAL, HandJoint.Index.THUMB_PROXIMAL,
+            HandJoint.Index.THUMB_DISTAL, HandJoint.Index.THUMB_TIP,
+            HandJoint.Index.INDEX_METACARPAL, HandJoint.Index.INDEX_PROXIMAL,
+            HandJoint.Index.INDEX_INTERMEDIATE, HandJoint.Index.INDEX_DISTAL, HandJoint.Index.INDEX_TIP,
+            HandJoint.Index.MIDDLE_METACARPAL, HandJoint.Index.MIDDLE_PROXIMAL,
+            HandJoint.Index.MIDDLE_INTERMEDIATE, HandJoint.Index.MIDDLE_DISTAL, HandJoint.Index.MIDDLE_TIP,
+            HandJoint.Index.RING_METACARPAL, HandJoint.Index.RING_PROXIMAL,
+            HandJoint.Index.RING_INTERMEDIATE, HandJoint.Index.RING_DISTAL, HandJoint.Index.RING_TIP,
+            HandJoint.Index.LITTLE_METACARPAL, HandJoint.Index.LITTLE_PROXIMAL,
+            HandJoint.Index.LITTLE_INTERMEDIATE, HandJoint.Index.LITTLE_DISTAL, HandJoint.Index.LITTLE_TIP,
+        )
+
+        fun create(content: com.pico.spatial.core.container.SpatialViewContent): JointCubePool {
+            // One shared axis-color cube mesh (per-vertex colors) + a white material
+            // so the face colors show through unchanged.
+            val mesh = createAxisColorCube()
+            val material = UnlitMaterial.create().apply { setBaseColor(Color4(1f, 1f, 1f, 1f)) }
             val root = Entity()
-            val left = ArrayList<Entity>(SPHERE_COUNT)
-            val right = ArrayList<Entity>(SPHERE_COUNT)
-            for (i in 0 until SPHERE_COUNT) {
-                val l = ModelEntity(mesh, leftMat).apply { enabled = false }
-                val r = ModelEntity(mesh, rightMat).apply { enabled = false }
+            val left = ArrayList<Entity>(CUBE_COUNT)
+            val right = ArrayList<Entity>(CUBE_COUNT)
+            for (i in 0 until CUBE_COUNT) {
+                val l = ModelEntity(mesh, material).apply { enabled = false }
+                val r = ModelEntity(mesh, material).apply { enabled = false }
                 root.addChild(l); root.addChild(r)
                 left.add(l); right.add(r)
             }
             content.addEntity(root)
-            return JointSpherePool(root, left, right, mesh, rightMat)
+            return JointCubePool(root, left, right, mesh, material)
         }
     }
 }

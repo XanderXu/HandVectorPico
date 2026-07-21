@@ -48,6 +48,9 @@ object MatchStore {
     /** The JSON string of the most recent recording, for the "view JSON" window. */
     val lastRecordedJson: MutableState<String?> = mutableStateOf(null)
 
+    /** The filename (without extension) of the most recent recording, for persistence. */
+    val lastRecordedName: MutableState<String?> = mutableStateOf(null)
+
     /** Built-in gesture targets, populated once by [BuiltinGestures.load]. */
     internal val builtinTargets: MutableState<List<GestureTarget>> = mutableStateOf(emptyList())
 

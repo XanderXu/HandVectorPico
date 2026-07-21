@@ -211,3 +211,12 @@ internal fun HVJointOfFinger.nextNeighbourFinger(): HVJointOfFinger? = when (thi
     HVJointOfFinger.LITTLE_FINGER -> null
     else -> null
 }
+
+/**
+ * Convenience entry point mirroring HandVector's `HVHandInfo.calculateFingerShape(...)`.
+ * Parameterizes one finger of this hand into its shape scalars.
+ */
+fun HVHandInfo.calculateFingerShape(
+    finger: HVJointOfFinger,
+    types: Set<HVFingerShape.FingerShapeType> = HVFingerShape.FingerShapeType.ALL,
+): HVFingerShape = HVFingerShape.fromJoints(finger, allJoints, types)

@@ -41,6 +41,8 @@ object BuiltinGestures {
         cached = entries
         // Publish as matching targets for the Stage.
         MatchStore.builtinTargets.value = entries.map { it.asTarget() }
+        // Also reload any gestures the user recorded in a previous session.
+        RecordedGestureStore.loadAll(context)
         return entries
     }
 }
