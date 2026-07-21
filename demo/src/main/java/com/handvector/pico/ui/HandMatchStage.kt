@@ -15,6 +15,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.handvector.pico.core.HVChirality
 import com.handvector.pico.core.HVHandJsonModel
+import com.handvector.pico.ActiveHand
+import com.handvector.pico.RecordedGesture
+import com.handvector.pico.computeMatch
 import com.pico.spatial.core.annotation.ExperimentalSpatialApi
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.ModelEntity
@@ -117,16 +120,18 @@ object HandMatchStage {
                     targets = targets,
                     method = MatchStore.method.value,
                     mirror = MatchStore.mirrorMode.value,
+                    threshold = MatchStore.matchThreshold.value,
                     status = MatchStore.snapshot.value.status,
                 )
                 MatchStore.snapshot.value = snapshot
 
                 // Update joint visuals for whichever hands are present.
                 val p = pool ?: return@SpatialView
-                val leftPose = data.left
-                val rightPose = data.right
-                p.apply(leftPose, useLeft = true)
-                p.apply(rightPose, useLeft = false)
+                p.root.enabled = MatchStore.cubesVisible.value
+                if (MatchStore.cubesVisible.value) {
+                    p.apply(data.left, useLeft = true)
+                    p.apply(data.right, useLeft = false)
+                }
             },
         )
     }
@@ -205,7 +210,7 @@ object HandMatchStage {
  * unused cubes are disabled.
  */
 private class JointCubePool(
-    private val root: Entity,
+    internal val root: Entity,
     private val leftCubes: List<Entity>,
     private val rightCubes: List<Entity>,
     private val mesh: MeshResource,

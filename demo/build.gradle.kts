@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.handvector.pico"
+        applicationId = "com.handvector.pico.demo"
         minSdk = 35
         targetSdk = 35
         versionCode = 1
@@ -43,6 +43,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":library"))
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.bom))
     implementation(libs.core)

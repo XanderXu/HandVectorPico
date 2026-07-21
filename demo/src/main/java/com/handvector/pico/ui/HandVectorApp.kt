@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.handvector.pico.BuiltinGestures
+import com.handvector.pico.asTarget
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.foundation.dsl.DefaultWindowContainer
 import com.pico.spatial.ui.foundation.dsl.Form
@@ -65,6 +67,10 @@ fun mainApp(scope: SpatialAppScope) =
 private fun Bootstrap() {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
-        BuiltinGestures.load(context)
+        // Load built-ins from the library, publish as match targets, and reload any
+        // gestures the user recorded in a previous session.
+        val entries = BuiltinGestures.load(context)
+        MatchStore.builtinTargets.value = entries.map { it.asTarget() }
+        RecordedGestureStore.loadAll(context)
     }
 }

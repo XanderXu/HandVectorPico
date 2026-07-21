@@ -28,4 +28,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "HandVectorPico"
-include(":app")
+include(":library")
+include(":demo")

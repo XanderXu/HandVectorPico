@@ -1,5 +1,10 @@
 package com.handvector.pico.ui
 
+import com.handvector.pico.ActiveHand
+import com.handvector.pico.FingerShapeRow
+import com.handvector.pico.GestureScore
+import com.handvector.pico.HandView
+import com.handvector.pico.SimilarityMethod
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,6 +111,8 @@ fun ResultPanel() {
     val mirror by MatchStore.mirrorMode
     val recordHand by MatchStore.recordHand
     val lastJson by MatchStore.lastRecordedJson
+    val cubesVisible by MatchStore.cubesVisible
+    val threshold by MatchStore.matchThreshold
     val context = androidx.compose.ui.platform.LocalContext.current
 
     // Persist each new recording to internal storage so it reloads on next launch.
@@ -154,8 +161,30 @@ fun ResultPanel() {
                 selected = mirror,
                 color = MirrorColor,
             ) { MatchStore.mirrorMode.value = !mirror }
+            Chip(
+                if (cubesVisible) "骨架：开" else "骨架：关",
+                selected = cubesVisible,
+                color = Accent,
+            ) { MatchStore.cubesVisible.value = !cubesVisible }
         }
         Text(method.hint, color = TextDim, fontSize = 12.sp)
+
+        // Match threshold slider (cosine mode only — FingerShape has no notion of "matched").
+        if (method == SimilarityMethod.COSINE) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("阈值", color = TextDim, fontSize = 12.sp)
+                com.pico.spatial.ui.design.Slider(
+                    value = threshold,
+                    onValueChange = { MatchStore.matchThreshold.value = it },
+                    valueRange = 0.5f..0.98f,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("%.2f".format(threshold), color = TextPrimary, fontSize = 12.sp)
+            }
+        }
 
         if (snapshot.status.isNotBlank()) {
             Text(snapshot.status, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)

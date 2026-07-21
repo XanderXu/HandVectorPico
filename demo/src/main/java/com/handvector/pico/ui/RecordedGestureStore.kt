@@ -1,6 +1,7 @@
 package com.handvector.pico.ui
 
 import android.content.Context
+import com.handvector.pico.RecordedGesture
 import com.handvector.pico.core.HVHandJsonModel
 import java.io.File
 
