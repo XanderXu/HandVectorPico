@@ -28,8 +28,24 @@ import com.pico.spatial.tracking.hand.HandPose
  */
 object PicoHandAdapter {
 
-    fun toHVHandInfo(pose: HandPose, chirality: HVChirality): HVHandInfo? = try {
-        toHVHandInfoOrThrow(pose, chirality)
+    fun toHVHandInfo(pose: HandPose, chirality: HVChirality): HVHandInfo? {
+        val positions = HashMap<HandJoint.Index, Vec3>()
+        for (joint in pose.handJoints) {
+            positions[joint.index] = Vec3(joint.position.x, joint.position.y, joint.position.z)
+        }
+        return toHVHandInfo(positions, chirality)
+    }
+
+    /**
+     * Convert saved PICO-native joint positions into HandVector's ARKit-style pose.
+     * This is also used when importing a PICO JSON recording; native rotations are
+     * intentionally not used because HandVector derives its basis from positions.
+     */
+    fun toHVHandInfo(
+        positions: Map<HandJoint.Index, Vec3>,
+        chirality: HVChirality,
+    ): HVHandInfo? = try {
+        toHVHandInfoOrThrow(positions, chirality)
     } catch (t: Throwable) {
         // Degenerate hand data (collapsed joints, NaN positions, etc.) can throw
         // mid-conversion. Swallow it for this frame so the render loop survives —
@@ -37,12 +53,11 @@ object PicoHandAdapter {
         null
     }
 
-    private fun toHVHandInfoOrThrow(pose: HandPose, chirality: HVChirality): HVHandInfo? {
-        // 1. Collect PICO joint positions keyed by HandJoint.Index.
-        val byIndex = HashMap<HandJoint.Index, Vec3>()
-        for (j in pose.handJoints) {
-            byIndex[j.index] = Vec3(j.position.x, j.position.y, j.position.z)
-        }
+    private fun toHVHandInfoOrThrow(
+        byIndex: Map<HandJoint.Index, Vec3>,
+        chirality: HVChirality,
+    ): HVHandInfo? {
+        // 1. Read PICO joint positions keyed by HandJoint.Index.
         val wristPos = byIndex[HandJoint.Index.WRIST] ?: return null
         if (!wristPos.isFinite()) return null
 

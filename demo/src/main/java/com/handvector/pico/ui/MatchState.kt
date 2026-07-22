@@ -8,6 +8,7 @@ import com.handvector.pico.MatchSnapshot
 import com.handvector.pico.RecordedGesture
 import com.handvector.pico.SimilarityMethod
 import com.handvector.pico.asTarget
+import com.handvector.pico.core.HVHandInfo
 
 /**
  * Cross-container shared state for the demo app. PICO spatial apps split UI across a
@@ -41,14 +42,35 @@ object MatchStore {
     /** Latest per-frame snapshot, written by the Stage. */
     val snapshot: MutableState<MatchSnapshot> = mutableStateOf(MatchSnapshot())
 
+    /** Recording countdown/result shown only in the recording window. */
+    val recordingStatus: MutableState<String> = mutableStateOf("")
+
     /** Pending record request from the result window; the Stage consumes it. */
     val recordRequested: MutableState<Boolean> = mutableStateOf(false)
 
-    /** The JSON string of the most recent recording, for the "view JSON" window. */
+    /** Original PICO JSON string of the most recent recording and persisted source. */
     val lastRecordedJson: MutableState<String?> = mutableStateOf(null)
 
     /** The filename (without extension) of the most recent recording, for persistence. */
     val lastRecordedName: MutableState<String?> = mutableStateOf(null)
+
+    /** Lazily generated Vision Pro representation of the latest PICO recording. */
+    val lastRecordedVisionProJson: MutableState<String?> = mutableStateOf(null)
+
+    /** Which representation the JSON viewer currently shows. */
+    val showVisionProJson: MutableState<Boolean> = mutableStateOf(false)
+
+    /** In-memory pose of the latest recording, used only by the explicit verification mode. */
+    val lastRecordedHand: MutableState<HVHandInfo?> = mutableStateOf(null)
+
+    /** Whether the dedicated recording page is actively verifying the latest recording. */
+    val verificationEnabled: MutableState<Boolean> = mutableStateOf(false)
+
+    /** Live left/right scores against only the latest recording. */
+    val verificationSnapshot: MutableState<MatchSnapshot> = mutableStateOf(MatchSnapshot())
+
+    /** Recorded targets stay excluded from normal matching unless explicitly enabled. */
+    val includeRecordedTargets: MutableState<Boolean> = mutableStateOf(false)
 
     /** Built-in gesture targets, populated once at startup. */
     internal val builtinTargets: MutableState<List<GestureTarget>> = mutableStateOf(emptyList())
@@ -61,6 +83,24 @@ object MatchStore {
         recordedTargets.value = recordedTargets.value + gesture.asTarget()
     }
 
-    /** The full active gesture set (built-ins + recordings). */
-    fun targets(): List<GestureTarget> = builtinTargets.value + recordedTargets.value
+    /** Toggle the JSON viewer between the original PICO and converted Vision Pro data. */
+    fun setVisionProJsonSelected(selected: Boolean): Boolean {
+        if (!selected) {
+            showVisionProJson.value = false
+            return true
+        }
+        if (lastRecordedVisionProJson.value == null) {
+            val picoJson = lastRecordedJson.value ?: return false
+            val converted = runCatching {
+                com.handvector.pico.core.HVHandJsonModel.fromJson(picoJson).toVisionProModel()
+            }.getOrNull() ?: return false
+            lastRecordedVisionProJson.value = converted.toJsonString()
+        }
+        showVisionProJson.value = true
+        return true
+    }
+
+    /** Normal matching defaults to built-ins only; recorded targets are opt-in. */
+    fun targets(): List<GestureTarget> = builtinTargets.value +
+        if (includeRecordedTargets.value) recordedTargets.value else emptyList()
 }

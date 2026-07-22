@@ -17,6 +17,8 @@ import com.handvector.pico.core.HVChirality
 import com.handvector.pico.core.HVHandJsonModel
 import com.handvector.pico.ActiveHand
 import com.handvector.pico.RecordedGesture
+import com.handvector.pico.SimilarityMethod
+import com.handvector.pico.asTarget
 import com.handvector.pico.computeMatch
 import com.pico.spatial.core.annotation.ExperimentalSpatialApi
 import com.pico.spatial.core.ecs.Entity
@@ -103,7 +105,7 @@ object HandMatchStage {
             }
         }
 
-        // Drive recording requests coming from the result window.
+        // Drive recording requests coming from the dedicated recording window.
         RecordingHandler(provider)
 
         SpatialView(
@@ -121,9 +123,22 @@ object HandMatchStage {
                     method = MatchStore.method.value,
                     mirror = MatchStore.mirrorMode.value,
                     threshold = MatchStore.matchThreshold.value,
-                    status = MatchStore.snapshot.value.status,
                 )
                 MatchStore.snapshot.value = snapshot
+
+                if (MatchStore.verificationEnabled.value) {
+                    val recorded = MatchStore.lastRecordedHand.value
+                    if (recorded != null) {
+                        val target = RecordedGesture("★", "当前录制", recorded).asTarget()
+                        MatchStore.verificationSnapshot.value = computeMatch(
+                            data = data,
+                            targets = listOf(target),
+                            method = SimilarityMethod.COSINE,
+                            mirror = MatchStore.mirrorMode.value,
+                            threshold = MatchStore.matchThreshold.value,
+                        )
+                    }
+                }
 
                 // Update joint visuals for whichever hands are present.
                 val p = pool ?: return@SpatialView
@@ -137,22 +152,27 @@ object HandMatchStage {
     }
 
     /**
-     * Watches [MatchStore.recordRequested]; when the result window requests a recording,
+     * Watches [MatchStore.recordRequested]; when the recording window requests a capture,
      * runs a 3-2-1 countdown using the Stage's [HandTrackingProvider], captures the
      * current hand, persists it, and hands the parsed pose back to the store.
      */
     @Composable
     private fun RecordingHandler(provider: HandTrackingProvider) {
-        val scope = androidx.compose.runtime.rememberCoroutineScope()
         var handling by remember { mutableStateOf(false) }
         val requested by MatchStore.recordRequested
 
         LaunchedEffect(requested) {
             if (requested && !handling) {
                 handling = true
-                scope.launch { runRecording(provider) }
-                MatchStore.recordRequested.value = false
-                handling = false
+                try {
+                    // Await the recording in this effect so `handling` stays true for
+                    // the whole countdown/capture instead of only while launching it.
+                    // This also prevents repeated taps from starting overlapping jobs.
+                    runRecording(provider)
+                } finally {
+                    MatchStore.recordRequested.value = false
+                    handling = false
+                }
             }
         }
     }
@@ -164,11 +184,12 @@ object HandMatchStage {
             ActiveHand.RIGHT -> HVChirality.RIGHT
         }
         for (n in 3 downTo 1) {
-            MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "录制倒计时：$n")
+            MatchStore.recordingStatus.value = "录制倒计时：$n"
             delay(1000)
         }
         var attempts = 0
         var captured: com.handvector.pico.core.HVHandInfo? = null
+        var capturedPose: com.pico.spatial.tracking.hand.HandPose? = null
         while (captured == null && attempts < 30) {
             val data = provider.latestData
             val pose = when (recordHand) {
@@ -176,38 +197,50 @@ object HandMatchStage {
                 ActiveHand.RIGHT -> data.right
             }
             if (pose != null) {
-                captured = com.handvector.pico.adapter.PicoHandAdapter.toHVHandInfo(pose, chirality)
+                val converted = com.handvector.pico.adapter.PicoHandAdapter.toHVHandInfo(pose, chirality)
+                if (converted != null) {
+                    captured = converted
+                    capturedPose = pose
+                }
             }
             if (captured == null) {
-                MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "未检测到手，请举起手…")
+                MatchStore.recordingStatus.value = "未检测到手，请举起手…"
                 delay(100)
                 attempts++
             }
         }
         if (captured == null) {
-            MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "录制失败：未检测到手")
+            MatchStore.recordingStatus.value = "录制失败：未检测到手"
             delay(1500)
-            MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "")
+            MatchStore.recordingStatus.value = ""
             return
         }
         val name = "recorded_${System.currentTimeMillis()}"
-        MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "录制成功：$name")
+        MatchStore.recordingStatus.value = "录制成功：$name"
         delay(1200)
         // Build the JSON model and stash its string form for the "view JSON" window.
-        val jsonModel = HVHandJsonModel.fromHandInfo(name = name, hand = captured)
+        val jsonModel = HVHandJsonModel.fromPicoHandPose(
+            name = name,
+            pose = checkNotNull(capturedPose),
+            chirality = chirality,
+        )
         MatchStore.lastRecordedJson.value = jsonModel.toJsonString()
         MatchStore.lastRecordedName.value = name
+        MatchStore.lastRecordedVisionProJson.value = null
+        MatchStore.showVisionProJson.value = false
+        MatchStore.lastRecordedHand.value = captured
+        MatchStore.verificationSnapshot.value = com.handvector.pico.MatchSnapshot()
         MatchStore.addRecordedGesture(RecordedGesture(key = "★", label = name, hand = captured))
-        MatchStore.snapshot.value = MatchStore.snapshot.value.copy(status = "")
+        MatchStore.recordingStatus.value = ""
     }
 }
 
 /**
  * A pool of small axis-color cube entities used to visualize the tracked joints of
  * one hand. Each cube's six faces are different colors (port of Remy-Pico's
- * `createAxisColorCube`), so a joint's orientation is visible at a glance. We cap
- * at 21 cubes (PICO's joint count) and reposition + re-orient them each frame;
- * unused cubes are disabled.
+ * `createAxisColorCube`), so a joint's orientation is visible at a glance. We use
+ * 25 cubes for wrist + finger joints (PALM is intentionally omitted) and reposition
+ * + re-orient them each frame; unused cubes are disabled.
  */
 private class JointCubePool(
     internal val root: Entity,

@@ -1,6 +1,5 @@
 package com.handvector.pico.ui
 
-import com.handvector.pico.ActiveHand
 import com.handvector.pico.FingerShapeRow
 import com.handvector.pico.GestureScore
 import com.handvector.pico.HandView
@@ -100,7 +99,8 @@ fun HomePanel() {
 /**
  * Result panel (companion window floating next to the Stage). Shows BOTH hands side
  * by side (left column / right column) with a control strip between them. Reads
- * [MatchStore] for live data and writes config (method / mirror / record hand) back.
+ * [MatchStore] for live data and writes matching config back. Recording is isolated
+ * in [JsonWindow] so custom captures do not clutter the normal result list.
  */
 @Composable
 fun ResultPanel() {
@@ -109,18 +109,8 @@ fun ResultPanel() {
     val snapshot by MatchStore.snapshot
     val method by MatchStore.method
     val mirror by MatchStore.mirrorMode
-    val recordHand by MatchStore.recordHand
-    val lastJson by MatchStore.lastRecordedJson
     val cubesVisible by MatchStore.cubesVisible
     val threshold by MatchStore.matchThreshold
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    // Persist each new recording to internal storage so it reloads on next launch.
-    androidx.compose.runtime.LaunchedEffect(lastJson) {
-        val json = lastJson ?: return@LaunchedEffect
-        val name = MatchStore.lastRecordedName.value ?: return@LaunchedEffect
-        RecordedGestureStore.save(context, name, json)
-    }
 
     Column(
         modifier = Modifier
@@ -140,6 +130,7 @@ fun ResultPanel() {
             Button(
                 onClick = {
                     coroutineScope.launch {
+                        MatchStore.verificationEnabled.value = false
                         navigator.closeWindowContainer(ResultWindow.Id, tag = "result")
                         navigator.closeWindowContainer(JsonWindow.Id, tag = "json")
                         navigator.closeStage()
@@ -186,10 +177,6 @@ fun ResultPanel() {
             }
         }
 
-        if (snapshot.status.isNotBlank()) {
-            Text(snapshot.status, color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-
         // Two hands side by side.
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -204,27 +191,14 @@ fun ResultPanel() {
 
         Spacer(Modifier.height(2.dp))
 
-        // Record controls (cosine only — FingerShape has no gesture set to record).
+        // Recording and verification live in their own window.
         if (method == SimilarityMethod.COSINE) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ActiveHand.entries.forEach { h ->
-                    val label = if (h == ActiveHand.LEFT) "录左手" else "录右手"
-                    Chip(label, selected = recordHand == h, color = Accent) { MatchStore.recordHand.value = h }
-                }
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = Color.White),
-                    onClick = { MatchStore.recordRequested.value = true },
-                ) { Text("录制", color = Color.Unspecified, fontSize = 14.sp) }
-            }
-            // View last recorded JSON.
-            if (lastJson != null) {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = PanelBgLight, contentColor = TextPrimary),
-                    onClick = {
-                        coroutineScope.launch { navigator.openWindowContainer(JsonWindow.Id, tag = "json") }
-                    },
-                ) { Text("查看录制 JSON", color = Color.Unspecified, fontSize = 14.sp) }
-            }
+            Button(
+                colors = ButtonDefaults.buttonColors(containerColor = PanelBgLight, contentColor = TextPrimary),
+                onClick = {
+                    coroutineScope.launch { navigator.openWindowContainer(JsonWindow.Id, tag = "json") }
+                },
+            ) { Text("录制与检验", color = Color.Unspecified, fontSize = 14.sp) }
         }
     }
 }

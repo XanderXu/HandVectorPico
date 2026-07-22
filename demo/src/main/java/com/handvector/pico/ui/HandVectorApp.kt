@@ -50,7 +50,7 @@ fun mainApp(scope: SpatialAppScope) =
         WindowContainer(
             id = JsonWindow.Id,
             form = Form.Planar,
-            defaultSize = WindowContainerSize(640.dp, 720.dp),
+            defaultSize = WindowContainerSize(760.dp, 860.dp),
         ) {
             PicoTheme {
                 JsonPanel()

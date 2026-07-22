@@ -146,11 +146,23 @@ import com.handvector.pico.RecordedGesture
 // Grab one frame's HandPose
 val hand: HVHandInfo? = PicoHandAdapter.toHVHandInfo(handPose, chirality = HVChirality.RIGHT)
 
-// Serialize to a JSON string (same schema as BuiltinHand.json)
-val json: String = HVHandJsonModel.fromHandInfo("myGesture", hand!!).toJsonString()
+// Vision Pro-compatible output is the default: ARKit axes and all 27 joints
+val visionJson: String = HVHandJsonModel.fromHandInfo("myGesture", hand!!).toJsonString()
 
-// Later, deserialize back
-val restored: HVHandInfo? = HVHandJsonModel.fromJson(json).toHVHandInfo()
+// Save PICO's native 26-joint names, coordinates, and rotations directly from HandPose
+val picoJson: String = HVHandJsonModel.fromPicoHandPose(
+    name = "myGesture",
+    pose = handPose,
+    chirality = HVChirality.RIGHT,
+).toJsonString()
+
+// Both formats share one import path; File and InputStream are also accepted
+val restored: HVHandInfo? = HVHandJsonModel.fromJson(visionJson).toHVHandInfo()
+val restoredFromFile: HVHandInfo? = HVHandJsonModel.fromJson(jsonFile).toHVHandInfo()
+
+// Convert a PICO recording to complete 27-joint Vision Pro JSON afterwards
+val convertedVisionJson: String? =
+    HVHandJsonModel.fromJson(picoJson).toVisionProModel()?.toJsonString()
 
 // Use as a match target
 val myTarget = RecordedGesture(key = "★", label = "myGesture", hand = restored!!)
@@ -213,7 +225,9 @@ val fingersDir: Vec3 = hand.fingersExtendedDirection
 | `HVHandInfo.similarityFiveFingers(other)` | Single-hand cosine match (returns [−1,1]) |
 | `HVHandInfo.averageAndEachSimilarities(...)` | Match + per-finger breakdown |
 | `HVHandInfo.calculateFingerShape(finger)` | Single-finger FingerShape |
-| `HVHandJsonModel.fromHandInfo(...).toJsonString()` | Serialize a gesture to JSON |
+| `HVHandJsonModel.fromHandInfo(...).toJsonString()` | Export Vision Pro-compatible 27-joint JSON |
+| `HVHandJsonModel.fromPicoHandPose(...).toJsonString()` | Export native PICO 26-joint JSON |
+| `HVHandJsonModel.fromJson(String/File/InputStream)` | Import Vision Pro or PICO JSON |
 | `HVHandInfo.palmDirection` etc. | World-direction helpers |
 
 ---
@@ -222,7 +236,9 @@ val fingersDir: Vec3 = hand.fingersExtendedDirection
 
 ### Forearm joints
 
-The visionOS version gets two forearm joints (forearmWrist / forearmArm) via ARKit. **PICO hand tracking has no forearm data**, so this library ignores those two joints entirely during loading and matching (25 joints instead of 27). The default match set `fiveFingers` excludes forearm, so precision is unaffected.
+The visionOS version gets two forearm joints (`forearmWrist` / `forearmArm`) from ARKit. PICO instead provides 26 joints including `PALM`, but no forearm joints. Runtime loading accepts both Vision Pro's 27-joint set and PICO's native 26-joint set. The default `fiveFingers` match set excludes both forearm and PALM, so both formats produce the same finger matching behavior.
+
+The demo records native PICO JSON by default. `fromPicoHandPose` retains the SDK's 26 native names, world positions, and Z-along-bone rotations; import then rebuilds the ARKit-style matrices required by HandVector matching. The Vision Pro toggle in the JSON viewer calls `toVisionProModel()` and synthesizes `forearmWrist / forearmArm` with the original HandVector `VisionSimHands` construction. Selected shows the 27-joint ARKit JSON; deselected restores the original PICO JSON.
 
 ### Joint matrix reconstruction
 

@@ -148,11 +148,23 @@ import com.handvector.pico.RecordedGesture
 // 拿到某一帧的 HandPose
 val hand: HVHandInfo? = PicoHandAdapter.toHVHandInfo(handPose, chirality = HVChirality.RIGHT)
 
-// 序列化为 JSON 字符串（schema 与 BuiltinHand.json 一致）
-val json: String = HVHandJsonModel.fromHandInfo("myGesture", hand!!).toJsonString()
+// 默认生成 Vision Pro 兼容 JSON：ARKit 朝向并补齐 27 个关节
+val visionJson: String = HVHandJsonModel.fromHandInfo("myGesture", hand!!).toJsonString()
 
-// 下次启动时从 JSON 反序列化回来
-val restored: HVHandInfo? = HVHandJsonModel.fromJson(json).toHVHandInfo()
+// 如需 PICO JSON，直接保存 HandPose 的原生 26 关节、命名和坐标朝向
+val picoJson: String = HVHandJsonModel.fromPicoHandPose(
+    name = "myGesture",
+    pose = handPose,
+    chirality = HVChirality.RIGHT,
+).toJsonString()
+
+// 两种格式使用同一导入入口；也可直接传入 File 或 InputStream
+val restored: HVHandInfo? = HVHandJsonModel.fromJson(visionJson).toHVHandInfo()
+val restoredFromFile: HVHandInfo? = HVHandJsonModel.fromJson(jsonFile).toHVHandInfo()
+
+// PICO JSON 可在录制后转换为完整的 Vision Pro 27 关节 JSON
+val convertedVisionJson: String? =
+    HVHandJsonModel.fromJson(picoJson).toVisionProModel()?.toJsonString()
 
 // 作为匹配目标
 val myTarget = RecordedGesture(key = "★", label = "myGesture", hand = restored!!)
@@ -215,7 +227,9 @@ val fingersDir: Vec3 = hand.fingersExtendedDirection
 | `HVHandInfo.similarityFiveFingers(other)` | 单手余弦匹配（返回 [−1,1]） |
 | `HVHandInfo.averageAndEachSimilarities(...)` | 匹配 + 分指明细 |
 | `HVHandInfo.calculateFingerShape(finger)` | 单指 FingerShape 参数化 |
-| `HVHandJsonModel.fromHandInfo(...).toJsonString()` | 序列化手势为 JSON |
+| `HVHandJsonModel.fromHandInfo(...).toJsonString()` | 默认导出 Vision Pro 27 关节 JSON |
+| `HVHandJsonModel.fromPicoHandPose(...).toJsonString()` | 导出 PICO 原生 26 关节 JSON |
+| `HVHandJsonModel.fromJson(String/File/InputStream)` | 导入 Vision Pro 或 PICO JSON |
 | `HVHandInfo.palmDirection` 等 | 世界方向辅助 |
 
 ---
@@ -224,7 +238,9 @@ val fingersDir: Vec3 = hand.fingersExtendedDirection
 
 ### 手臂关节（forearm）
 
-visionOS 版通过 ARKit 提供前臂两个关节（forearmWrist / forearmArm）。**PICO 手部追踪没有前臂数据**，本库在加载与计算时直接忽略这两个关节（25 关节而非 27），默认匹配集合 `fiveFingers` 不含手臂，所以不影响匹配精度。
+visionOS 版通过 ARKit 提供前臂两个关节（forearmWrist / forearmArm）。PICO 则提供包含 `PALM` 的 26 关节，但没有这两个前臂关节。运行时和导入器同时接受 Vision Pro 27 关节与 PICO 原生 26 关节；默认匹配集合 `fiveFingers` 不含手臂和 PALM，所以两种格式的匹配行为一致。
+
+Demo 录制默认保存 PICO 格式，通过 `fromPicoHandPose` 保留 SDK 的 26 个原生关节名称、世界位置与 Z 轴沿骨骼的原生旋转；导入时再重建 HandVector 匹配所需的 ARKit 风格矩阵。JSON 查看页中的 Vision Pro 开关会调用 `toVisionProModel()`，按原 HandVector `VisionSimHands` 算法补齐 `forearmWrist / forearmArm`；选中时显示 27 关节 ARKit JSON，取消时恢复原始 PICO JSON。
 
 ### 关节矩阵重建
 
