@@ -15,11 +15,12 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 
 /**
- * Top-level spatial app layout. Three containers cooperate:
+ * Top-level spatial app layout. Four containers cooperate:
  *
  *   - DefaultWindowContainer → [HomePanel]     (entry; opens/closes the Stage)
  *   - Stage(HandMatchStage)                    (where hand tracking runs + scores computed)
  *   - WindowContainer(ResultWindow) → [ResultPanel]  (floating scores; opened with the Stage)
+ *   - WindowContainer(JsonWindow) → [JsonPanel]      (recording, verification and JSON conversion)
  *
  * State is shared across containers via [MatchStore]. This is what
  * [com.pico.spatial.ui.foundation.dsl.launch] is pointed at from
@@ -50,7 +51,7 @@ fun mainApp(scope: SpatialAppScope) =
         WindowContainer(
             id = JsonWindow.Id,
             form = Form.Planar,
-            defaultSize = WindowContainerSize(760.dp, 860.dp),
+            defaultSize = WindowContainerSize(1040.dp, 760.dp),
         ) {
             PicoTheme {
                 JsonPanel()

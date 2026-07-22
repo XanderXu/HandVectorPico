@@ -35,7 +35,7 @@ Full feature list:
 - FingerShape parameterization (per-finger curl/pinch/spread)
 - Record custom gestures + JSON persistence (native PICO 26-joint output by default, convertible to Vision Pro 27-joint JSON after recording)
 - Import and match either Vision Pro 27-joint or native PICO 26-joint JSON
-- Dedicated recording/conversion/verification page; recordings are excluded from normal matching by default
+- Dedicated three-column recording/conversion/verification page with live overall and per-finger scores; recordings are excluded from normal matching by default
 - Mirror matching (left vs right hand)
 - Adjustable match threshold / skeleton-visibility toggle
 - Joint visualization (axis-color cubes tracking 25 joints)
