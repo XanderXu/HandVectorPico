@@ -107,9 +107,9 @@ enum class HVJointOfFinger {
     }
 }
 
-/** Helpers mirroring `Set<HVJointOfFinger>` extensions in Swift. */
-fun Set<HVJointOfFinger>.jointGroupNames(): List<HVJointName> =
+/** Helpers mirroring `Set<HVJointOfFinger>` extensions in Swift. Internal: matching only. */
+internal fun Set<HVJointOfFinger>.jointGroupNames(): List<HVJointName> =
     HVJointOfFinger.entries.filter { contains(it) }.flatMap { it.jointGroupNames }
 
-fun Set<HVJointOfFinger>.flexibleJointGroupNames(): List<HVJointName> =
+internal fun Set<HVJointOfFinger>.flexibleJointGroupNames(): List<HVJointName> =
     HVJointOfFinger.entries.filter { contains(it) }.flatMap { it.flexibleJointGroupNames }

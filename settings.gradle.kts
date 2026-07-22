@@ -11,7 +11,7 @@ pluginManagement {
         gradlePluginPortal()
         maven {
             url = uri("https://artifact.bytedance.com/repository/Volcengine")
-            name = ""
+            name = "PicoSpatial"
         }
     }
 }
@@ -22,7 +22,7 @@ dependencyResolutionManagement {
         mavenCentral()
         maven {
             url = uri("https://artifact.bytedance.com/repository/Volcengine")
-            name = ""
+            name = "PicoSpatial"
         }
     }
 }

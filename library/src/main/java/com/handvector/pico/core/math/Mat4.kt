@@ -151,8 +151,9 @@ data class Mat4(val m: FloatArray = FloatArray(16)) {
          * Parse a transform from the JSON layout used by HandVector: an array of 4
          * columns, each an array of 4 numbers (column-major, `[col][row]`).
          * Matches Swift `simd_float4x4(_ columns: [SIMD4<Float>])`.
+         * Internal: JSON (de)serialization helper, not part of the public API.
          */
-        fun fromColumnsArray(columns: List<List<Float>>): Mat4 {
+        internal fun fromColumnsArray(columns: List<List<Float>>): Mat4 {
             require(columns.size == 4) { "transform must have 4 columns" }
             val r = FloatArray(16)
             for (col in 0..3) {
@@ -163,8 +164,8 @@ data class Mat4(val m: FloatArray = FloatArray(16)) {
             return Mat4(r)
         }
 
-        /** Serialize back to the JSON layout (4 columns × 4 numbers). */
-        fun toColumnsArray(mat: Mat4): List<List<Float>> {
+        /** Serialize back to the JSON layout (4 columns × 4 numbers). Internal. */
+        internal fun toColumnsArray(mat: Mat4): List<List<Float>> {
             val cols = ArrayList<List<Float>>(4)
             for (col in 0..3) {
                 val c = ArrayList<Float>(4)

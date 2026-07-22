@@ -26,28 +26,46 @@ It offers two ways to measure a hand:
 
 ## Integration
 
-This library is an Android Library module (`com.android.library`) targeting the PICO Spatial SDK.
+This library is published via **JitPack**. It targets the PICO Spatial SDK (minSdk 35, PICO headsets only).
 
-### 1. Add the module dependency
+### 1. Add repositories & dependency
 
-Bring the `library/` directory into your project. In `settings.gradle.kts`:
-
-```kotlin
-include(":library")
-project(":library").projectDir = file("path/to/HandVectorPico/library")
-```
-
-In your app module's `build.gradle.kts`:
+In your `settings.gradle.kts` (or module `build.gradle.kts`) `repositories` block, add JitPack **and** the PICO Spatial SDK repository:
 
 ```kotlin
-dependencies {
-    implementation(project(":library"))
+repositories {
+    google()
+    mavenCentral()
+    maven { url = uri("https://jitpack.io") }
+    maven { url = uri("https://artifact.bytedance.com/repository/Volcengine") } // PICO Spatial SDK
 }
 ```
 
-### 2. PICO Spatial SDK
+Then in your app module's `build.gradle.kts`:
 
-The library already declares its PICO Spatial SDK dependencies (`com.pico.spatial:bom:0.13.3` etc.), which transit to your app. Your project still needs the PICO SDK Manager configured (set `spatial.tools.dir` in `local.properties`). See the [PICO docs](https://developer-cn.picoxr.com/document/spatial/zh/).
+```kotlin
+dependencies {
+    implementation("com.github.XanderXu:HandVectorPico:<tag>")  // e.g. v1.0.0
+}
+```
+
+> Replace `<tag>` with a [release tag](https://github.com/XanderXu/HandVectorPico/tags).
+
+### 2. PICO SDK Manager
+
+Your project still needs the PICO SDK Manager configured (set `spatial.tools.dir` in `local.properties`). See the [PICO docs](https://developer-cn.picoxr.com/document/spatial/zh/).
+
+### Alternative: source integration
+
+If you prefer including the sources directly (no JitPack), you can also reference the module locally:
+
+```kotlin
+// settings.gradle.kts
+include(":library")
+project(":library").projectDir = file("path/to/HandVectorPico/library")
+// build.gradle.kts
+implementation(project(":library"))
+```
 
 ### 3. Requirements
 

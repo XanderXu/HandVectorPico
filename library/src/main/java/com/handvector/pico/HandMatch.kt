@@ -103,12 +103,28 @@ public fun computeMatch(
 ): MatchSnapshot {
     val left = data.left?.toHV(HVChirality.LEFT)
     val right = data.right?.toHV(HVChirality.RIGHT)
-    return MatchSnapshot(
-        left = left.toView(targets, method, mirror, threshold),
-        right = right.toView(targets, method, mirror, threshold),
-        status = status,
-    )
+    return computeMatchFromHands(left, right, targets, method, mirror, threshold, status)
 }
+
+/**
+ * Pure, SDK-free overload of [computeMatch] for testing. Takes already-converted
+ * [HVHandInfo] hands directly, so unit tests can exercise the mirror/threshold/score
+ * logic without constructing PICO SDK types.
+ */
+@Suppress("unused")
+internal fun computeMatchFromHands(
+    left: HVHandInfo?,
+    right: HVHandInfo?,
+    targets: List<GestureTarget>,
+    method: SimilarityMethod,
+    mirror: Boolean,
+    threshold: Float = MATCH_THRESHOLD,
+    status: String = "",
+): MatchSnapshot = MatchSnapshot(
+    left = left.toView(targets, method, mirror, threshold),
+    right = right.toView(targets, method, mirror, threshold),
+    status = status,
+)
 
 private fun HVHandInfo?.toView(
     targets: List<GestureTarget>,

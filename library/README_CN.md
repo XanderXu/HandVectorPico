@@ -26,26 +26,46 @@ PICO 头显上的静态手势匹配库 —— 移植自 [HandVector](https://git
 
 ## 集成
 
-本库是一个 Android Library 模块（`com.android.library`），目标 PICO Spatial SDK。
+本库通过 **JitPack** 发布，目标 PICO Spatial SDK（minSdk 35，仅 PICO 头显）。
 
-### 1. 添加模块依赖
+### 1. 添加仓库与依赖
 
-把 `library/` 目录引入你的工程，在 `settings.gradle.kts` 里：
-
-```kotlin
-include(":library")
-project(":library").projectDir = file("path/to/HandVectorPico/library")
-```
-
-在你的 app 模块 `build.gradle.kts` 里：
+在 `settings.gradle.kts`（或模块 `build.gradle.kts`）的 `repositories` 里加 JitPack **和** PICO Spatial SDK 仓库：
 
 ```kotlin
-dependencies {
-    implementation(project(":library"))
+repositories {
+    google()
+    mavenCentral()
+    maven { url = uri("https://jitpack.io") }
+    maven { url = uri("https://artifact.bytedance.com/repository/Volcengine") } // PICO Spatial SDK
 }
 ```
 
-### 2. PICO Spatial SDK 依赖
+然后在 app 模块的 `build.gradle.kts`：
+
+```kotlin
+dependencies {
+    implementation("com.github.XanderXu:HandVectorPico:<tag>")  // 如 v1.0.0
+}
+```
+
+> `<tag>` 替换为[发布标签](https://github.com/XanderXu/HandVectorPico/tags)。
+
+### 2. PICO SDK Manager
+
+你的工程仍需配置 PICO SDK Manager（`local.properties` 里设 `spatial.tools.dir`），详见 [PICO 官方文档](https://developer-cn.picoxr.com/document/spatial/zh/)。
+
+### 备选：源码集成
+
+如果不想用 JitPack，也可直接引入模块源码：
+
+```kotlin
+// settings.gradle.kts
+include(":library")
+project(":library").projectDir = file("path/to/HandVectorPico/library")
+// build.gradle.kts
+implementation(project(":library"))
+```
 
 库本身已声明 PICO Spatial SDK 依赖（`com.pico.spatial:bom:0.13.3` 等），会传递给你的 app。你的工程仍需配置 PICO SDK Manager（`local.properties` 里设 `spatial.tools.dir`），详见 [PICO 官方文档](https://developer-cn.picoxr.com/document/spatial/zh/)。
 
