@@ -127,14 +127,14 @@ data class HVHandJsonModel(
             sb.append("\"format\":\"pico\",")
             sb.append("\"coordinateSystem\":\"pico-world\",")
         }
-        sb.append("\"name\":\"").append(escape(name)).append("\",")
+        sb.append("\"name\":").append(JSONObject.quote(name)).append(',')
         sb.append("\"chirality\":\"").append(chirality.codableName).append("\",")
-        description?.let { sb.append("\"description\":\"").append(escape(it)).append("\",") }
+        description?.let { sb.append("\"description\":").append(JSONObject.quote(it)).append(',') }
         sb.append("\"transform\":").append(matToJson(transform))
         sb.append(",\"joints\":[")
         joints.forEachIndexed { i, jm ->
             if (i > 0) sb.append(',')
-            sb.append("{\"name\":\"").append(escape(jm.name)).append("\",")
+            sb.append("{\"name\":").append(JSONObject.quote(jm.name)).append(',')
             sb.append("\"isTracked\":").append(jm.isTracked).append(',')
             sb.append("\"transform\":").append(matToJson(jm.transform)).append('}')
         }
@@ -159,9 +159,6 @@ data class HVHandJsonModel(
         sb.append(']')
         return sb.toString()
     }
-
-    private fun escape(s: String): String =
-        s.replace("\\", "\\\\").replace("\"", "\\\"")
 
     companion object {
         /**
@@ -360,13 +357,35 @@ data class HVHandJsonModel(
 
         /**
          * BuiltinHand.json (hand-authored) contains trailing commas that org.json
-         * rejects. Strip any `,` that is immediately followed by whitespace and then
-         * `}` or `]`. This is a safe, surgical pre-clean.
+         * rejects. Remove them only outside quoted strings, preserving text such as
+         * a description containing `, }` or `, ]`.
          */
-        internal fun parseJsonLenient(json: String): String =
-            Regex(""",(\s*[}\]])""").replace(json) { match ->
-                match.value.substring(1) // drop the comma, keep the whitespace + closer
+        internal fun parseJsonLenient(json: String): String {
+            val cleaned = StringBuilder(json.length)
+            var inString = false
+            var escaped = false
+            for (i in json.indices) {
+                val ch = json[i]
+                if (inString) {
+                    cleaned.append(ch)
+                    when {
+                        escaped -> escaped = false
+                        ch == '\\' -> escaped = true
+                        ch == '"' -> inString = false
+                    }
+                    continue
+                }
+                if (ch == '"') {
+                    inString = true
+                } else if (ch == ',') {
+                    var next = i + 1
+                    while (next < json.length && json[next].isWhitespace()) next++
+                    if (next < json.length && (json[next] == '}' || json[next] == ']')) continue
+                }
+                cleaned.append(ch)
             }
+            return cleaned.toString()
+        }
     }
 }
 

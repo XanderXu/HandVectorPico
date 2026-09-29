@@ -158,4 +158,29 @@ class HVHandInfoMatchTest {
         assertEquals(3, obj.getJSONArray("b").length())
         assertEquals(1, obj.getJSONObject("c").getInt("x"))
     }
+
+    @Test
+    fun jsonModel_preservesControlCharactersAndTrailingCommaText() {
+        val name = "line\n\ttab\u0001 \"quote\" \\ slash"
+        val description = "literal, } and , ] stay here"
+        val jointName = "joint\r\n\b\u000c"
+        val model = HVHandJsonModel.fromHandInfo(name, openHand(), description).let { source ->
+            source.copy(joints = source.joints.toMutableList().apply {
+                this[0] = this[0].copy(name = jointName)
+            })
+        }
+
+        val parsed = HVHandJsonModel.fromJson(model.toJsonString())
+        assertEquals(name, parsed.name)
+        assertEquals(description, parsed.description)
+        assertEquals(jointName, parsed.joints[0].name)
+    }
+
+    @Test
+    fun lenientParser_keepsCommaCloserSequencesInsideStrings() {
+        val json = """{"text":"keep, } and , ] and escaped quote \" , ]", "values":[1,],}"""
+        val obj = org.json.JSONObject(HVHandJsonModel.parseJsonLenient(json))
+        assertEquals("keep, } and , ] and escaped quote \" , ]", obj.getString("text"))
+        assertEquals(1, obj.getJSONArray("values").length())
+    }
 }

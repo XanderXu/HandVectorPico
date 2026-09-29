@@ -189,7 +189,7 @@ snapshot.left.fingerShapes.forEach { row ->
 
 ### 4. Mirror matching (left vs right)
 
-Built-in gestures are all stored as **left hands**. With `mirror = true`, the matcher additionally compares against the target's `reversedChirality()` version and keeps the higher score — so a live right hand can match a left-stored gesture.
+Built-in gestures are all stored as **left hands**. With mirror mode off, only hands of the same chirality are compared. With `mirror = true`, an opposite-hand pose is compared against the target's `reversedChirality()` version, so a live right hand can match a left-stored gesture.
 
 ```kotlin
 computeMatch(data, targets, SimilarityMethod.COSINE, mirror = true)
@@ -246,7 +246,7 @@ PICO's joint rotation convention has the **bone along the Z axis**, while the al
 
 ### Score semantics
 
-- Raw cosine similarity is in [−1, 1] (+1 perfect same-hand match, −1 perfect opposite-hand). `computeMatch` takes the absolute value and normalizes the display score to [0,1].
+- Raw cosine similarity is in [−1, 1] (+1 perfect same-hand match, −1 perfect opposite-hand). `computeMatch` displays scores in [0,1], clamping negative values to zero; opposite-hand targets are only compared when mirror mode is enabled.
 - The `matched` flag is decided by a threshold (default 0.85), adjustable via `computeMatch`'s `threshold` parameter.
 
 ---

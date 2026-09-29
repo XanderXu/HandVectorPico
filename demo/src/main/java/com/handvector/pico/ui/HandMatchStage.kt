@@ -105,12 +105,19 @@ object HandMatchStage {
             }
         }
 
+        DisposableEffect(Unit) {
+            onDispose {
+                pool?.dispose()
+            }
+        }
+
         // Drive recording requests coming from the dedicated recording window.
         RecordingHandler(provider)
 
         SpatialView(
             modifier = Modifier.fillMaxSize(),
             initial = { content, _ ->
+                pool?.dispose()
                 val p = JointCubePool.create(content)
                 pool = p
             },
@@ -277,9 +284,9 @@ private class JointCubePool(
     }
 
     fun dispose() {
+        root.destroy()
         mesh.takeIf { it.valid }?.close()
         material.takeIf { it.valid }?.close()
-        root.destroy()
     }
 
     companion object {

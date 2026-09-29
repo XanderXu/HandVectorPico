@@ -8,7 +8,6 @@ import com.handvector.pico.core.HVJointOfFinger
 import com.handvector.pico.core.averageAndEachSimilarities
 import com.pico.spatial.tracking.hand.HandPose
 import com.pico.spatial.tracking.hand.HandTrackingData
-import kotlin.math.abs
 
 /** Default similarity score above which a gesture counts as "matched". */
 public const val MATCH_THRESHOLD: Float = 0.85f
@@ -88,8 +87,8 @@ public enum class SimilarityMethod(public val label: String, public val hint: St
  *
  * Two modes:
  *   - [SimilarityMethod.COSINE]: match each hand against the gesture set by bone-vector
- *     cosine similarity, with per-finger breakdown. If [mirror] is on, also compare
- *     against the chirality-flipped version of each target and keep the higher score.
+ *     cosine similarity, with per-finger breakdown. If [mirror] is on, a target of
+ *     the opposite chirality is mirrored before comparison.
  *   - [SimilarityMethod.FINGER_SHAPE]: parameterize each hand into per-finger
  *     curl/pinch/spread (no gesture matching).
  */
@@ -152,44 +151,33 @@ private fun HVHandInfo.computeGestureScores(
     threshold: Float,
 ): List<GestureScore> =
     targets.map { target ->
-        val direct = averageAndEachSimilarities(HVJointOfFinger.FIVE_FINGERS, target.hand)
-        if (mirror) {
-            val mirroredTarget = target.hand.reversedChirality()
-            val mirrored = averageAndEachSimilarities(HVJointOfFinger.FIVE_FINGERS, mirroredTarget)
-            pickBetter(direct, mirrored, target, threshold)
+        val comparableHand = when {
+            chirality == target.hand.chirality -> target.hand
+            mirror -> target.hand.reversedChirality()
+            else -> null
+        }
+        if (comparableHand == null) {
+            GestureScore(target.key, target.label, score = 0f, matched = false)
         } else {
-            toScore(target, direct, threshold)
+            val result = averageAndEachSimilarities(HVJointOfFinger.FIVE_FINGERS, comparableHand)
+            toScore(target, result, threshold)
         }
     }.sortedByDescending { it.score }
 
-private fun HVHandInfo.pickBetter(
-    direct: com.handvector.pico.core.MatchResult,
-    mirrored: com.handvector.pico.core.MatchResult,
-    target: GestureTarget,
-    threshold: Float,
-): GestureScore {
-    val dAvg = abs(direct.average)
-    val mAvg = abs(mirrored.average)
-    return if (mAvg > dAvg) {
-        toScore(target, mirrored, threshold).copy(score = mAvg)
-    } else {
-        toScore(target, direct, threshold)
-    }
-}
-
-private fun HVHandInfo.toScore(
+private fun toScore(
     target: GestureTarget,
     result: com.handvector.pico.core.MatchResult,
     threshold: Float,
 ): GestureScore {
-    val mag = if (result.average.isFinite()) abs(result.average) else 0f
+    val score = if (result.average.isFinite()) result.average.coerceIn(0f, 1f) else 0f
     return GestureScore(
         key = target.key,
         label = target.label,
-        score = mag,
-        matched = mag >= threshold,
-        eachFinger = result.eachFinger.mapKeys { it.key }
-            .mapValues { if (it.value.isFinite()) abs(it.value) else 0f },
+        score = score,
+        matched = score >= threshold,
+        eachFinger = result.eachFinger.mapValues {
+            if (it.value.isFinite()) it.value.coerceIn(0f, 1f) else 0f
+        },
     )
 }
 

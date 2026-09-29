@@ -111,6 +111,34 @@ class HVFingerShapeTest {
             near > baseline)
     }
 
+    @Test
+    fun spread_isIndependentOfJointTranslation() {
+        val hand = openHand()
+        fun spreadWithOffset(offset: Vec3): Float {
+            val joints = hand.allJoints.mapValues { (name, joint) ->
+                val xAxis = when (name) {
+                    HVJointName.INDEX_KNUCKLE -> Vec3(0.9848077f, 0f, -0.17364818f)
+                    HVJointName.MIDDLE_KNUCKLE -> Vec3(0.9848077f, 0f, 0.17364818f)
+                    else -> joint.transform.basisX
+                }
+                joint.copy(transform = Mat4.fromBasisTranslation(
+                    xAxis, joint.transform.basisY, joint.transform.basisZ,
+                    joint.transform.translation + offset,
+                ))
+            }
+            return HVFingerShape.fromJoints(
+                HVJointOfFinger.INDEX_FINGER,
+                joints,
+                setOf(HVFingerShape.FingerShapeType.SPREAD),
+            ).spread!!
+        }
+
+        val local = spreadWithOffset(Vec3.ZERO)
+        val shifted = spreadWithOffset(Vec3(10f, -5f, 3f))
+        assertTrue("spread should be measurable without clamping: $local", local in 0.1f..0.9f)
+        assertEquals(local, shifted, 1e-5f)
+    }
+
     private fun HVHandInfo.withThumbTip(pos: Vec3): HVHandInfo {
         val joints = allJoints.toMutableMap()
         val old = joints.getValue(HVJointName.THUMB_TIP)

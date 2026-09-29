@@ -1,7 +1,6 @@
 package com.handvector.pico.core
 
 import com.handvector.pico.core.math.Mat4
-import com.handvector.pico.core.math.Vec3
 import kotlin.math.atan2
 import kotlin.math.PI
 import kotlin.math.abs
@@ -132,8 +131,8 @@ data class HVFingerShape(
                     // Build a frame matrix and express each x-axis in it, then keep only
                     // the horizontal (x,z) components to measure the spread angle.
                     val invFrame = Mat4.fromBasisTranslation(xAxis, yAxis, zAxis, p).inverse()
-                    val xAxis1R = invFrame.mulPoint(Vec3(xAxis1.x, xAxis1.y, xAxis1.z))
-                    val xAxis2R = invFrame.mulPoint(Vec3(xAxis2.x, xAxis2.y, xAxis2.z))
+                    val xAxis1R = invFrame.mulDir(xAxis1)
+                    val xAxis2R = invFrame.mulDir(xAxis2)
                     val a1 = atan2(xAxis1R.z, xAxis1R.x).toFloat() / PI.toFloat() * 180f
                     val a2 = atan2(xAxis2R.z, xAxis2R.x).toFloat() / PI.toFloat() * 180f
                     val angle = a2 - a1

@@ -191,7 +191,7 @@ snapshot.left.fingerShapes.forEach { row ->
 
 ### 4. 镜像匹配（左右手互比）
 
-内置手势都是按**左手**存储的。开启 `mirror = true` 后，匹配器会额外和目标的 `reversedChirality()` 版本比较，取较高分——这样你的右手实时数据也能匹配上左手存储的手势。
+内置手势都是按**左手**存储的。关闭镜像时只匹配同侧手；开启 `mirror = true` 后，异侧手会和目标的 `reversedChirality()` 版本比较，因此右手也能匹配左手存储的手势。
 
 ```kotlin
 computeMatch(data, targets, SimilarityMethod.COSINE, mirror = true)
@@ -248,7 +248,7 @@ PICO 的关节旋转约定是**骨头沿 Z 轴**，而算法（尤其 FingerShap
 
 ### 分数语义
 
-- 余弦相似度原始范围 [−1, 1]（+1 完全匹配同手，−1 完全匹配反手）。`computeMatch` 对显示分数取绝对值归一化到 [0,1]。
+- 余弦相似度原始范围 [−1, 1]（+1 完全匹配同手，−1 完全匹配反手）。`computeMatch` 的显示分数范围为 [0,1]：负分按 0 处理；异侧手仅在启用镜像后参与匹配。
 - `matched` 标志由阈值决定，默认 0.85，可通过 `computeMatch` 的 `threshold` 参数调整。
 
 ---

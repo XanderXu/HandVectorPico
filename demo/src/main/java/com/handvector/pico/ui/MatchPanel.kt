@@ -5,6 +5,7 @@ import com.handvector.pico.GestureScore
 import com.handvector.pico.HandView
 import com.handvector.pico.SimilarityMethod
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -229,21 +231,23 @@ private fun HandBody(view: HandView, method: SimilarityMethod) {
 private fun GestureScoreList(scores: List<GestureScore>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (scores.isEmpty()) Text("无手势", color = TextDim, fontSize = 13.sp)
-        scores.forEach { g -> GestureScoreRow(g) }
+        scores.forEach { g -> key(g.key, g.label) { GestureScoreRow(g) } }
     }
 }
 
 @Composable
 private fun GestureScoreRow(g: GestureScore) {
-    var expanded by remember(g.key) { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable(enabled = g.eachFinger.isNotEmpty()) {
+                expanded = !expanded
+            },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "${g.key} ${g.label}".trim(),
+                "${if (g.eachFinger.isEmpty()) "" else if (expanded) "▾ " else "▸ "}${g.key} ${g.label}".trim(),
                 color = if (g.matched) BarFgMatched else TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = if (g.matched) FontWeight.Bold else FontWeight.Normal,

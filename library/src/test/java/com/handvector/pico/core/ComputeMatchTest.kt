@@ -81,12 +81,8 @@ class ComputeMatchTest {
     }
 
     @Test
-    fun mirrorMode_neverBelowDirect() {
-        // Mirror mode keeps the higher of direct vs mirrored comparison, so the mirror
-        // score must be >= the direct score. (With identity-rotation synthetic hands
-        // both can be ~1.0; the real mirror advantage shows on anatomically mirrored
-        // geometry, but this invariant holds regardless.)
-        val rightHand = openHand(HVChirality.RIGHT)
+    fun mirrorMode_onlyAllowsOppositeHandWhenEnabled() {
+        val rightHand = leftTarget.hand.reversedChirality()
         val direct = computeMatchFromHands(
             left = null, right = rightHand,
             targets = listOf(leftTarget),
@@ -101,8 +97,42 @@ class ComputeMatchTest {
         )
         val directScore = direct.right.scores[0].score
         val mirrorScore = mirrored.right.scores[0].score
-        assertTrue("mirror ($mirrorScore) should be >= direct ($directScore)", mirrorScore >= directScore - 1e-5f)
-        assertTrue("mirror score should be very high", mirrorScore > 0.9f)
+        assertEquals(0f, directScore, 0f)
+        assertFalse(direct.right.scores[0].matched)
+        assertEquals(1f, mirrorScore, 1e-4f)
+        assertTrue(mirrored.right.scores[0].matched)
+        mirrored.right.scores[0].eachFinger.values.forEach { score ->
+            assertEquals(1f, score, 1e-4f)
+        }
+    }
+
+    @Test
+    fun mirrorMode_keepsSameHandMatch() {
+        val hand = leftTarget.hand
+        val snap = computeMatchFromHands(
+            left = hand, right = null,
+            targets = listOf(leftTarget),
+            method = SimilarityMethod.COSINE,
+            mirror = true,
+        )
+        assertEquals(1f, snap.left.scores[0].score, 1e-4f)
+        assertTrue(snap.left.scores[0].matched)
+    }
+
+    @Test
+    fun negativeCosineDoesNotBecomePositiveDisplayScore() {
+        val inverted = leftTarget.hand.reversedChirality().copy(chirality = HVChirality.LEFT)
+        val snap = computeMatchFromHands(
+            left = inverted, right = null,
+            targets = listOf(leftTarget),
+            method = SimilarityMethod.COSINE,
+            mirror = false,
+        )
+        assertEquals(0f, snap.left.scores[0].score, 0f)
+        assertFalse(snap.left.scores[0].matched)
+        snap.left.scores[0].eachFinger.values.forEach { score ->
+            assertEquals(0f, score, 0f)
+        }
     }
 
     @Test
