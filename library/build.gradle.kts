@@ -21,6 +21,10 @@ android {
         jvmTarget = "11"
     }
 
+    sourceSets.getByName("test") {
+        resources.srcDir("src/main/assets")
+    }
+
     publishing {
         singleVariant("release") {
             withSourcesJar()

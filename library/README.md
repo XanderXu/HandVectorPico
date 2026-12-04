@@ -2,7 +2,7 @@
 
 [中文版本](./README_CN.md)
 
-A static hand-gesture matching library for PICO headsets — ported from [HandVector](https://github.com/XanderXu/HandVector) (visionOS / Swift), rewritten in Kotlin on top of the PICO Spatial SDK hand tracking.
+A static hand-gesture matching library for **PICO Space Pro** — ported from [HandVector](https://github.com/XanderXu/HandVector) (visionOS / Swift), rewritten in Kotlin on top of the PICO Spatial SDK hand tracking. Other PICO devices are not supported.
 
 It offers two ways to measure a hand:
 
@@ -26,7 +26,7 @@ It offers two ways to measure a hand:
 
 ## Integration
 
-This library is published via **JitPack**. It targets the PICO Spatial SDK (minSdk 35, PICO headsets only).
+This library is published via **JitPack**. It targets the PICO Spatial SDK (minSdk 35, PICO Space Pro only).
 
 ### 1. Add repositories & dependency
 
@@ -75,7 +75,7 @@ implementation(project(":library"))
 | ABI | `arm64-v8a` |
 | Java / Kotlin | 11 |
 | PICO Spatial SDK BOM | 0.13.3 |
-| Device | PICO 4 Ultra etc. (hand-tracking capable) |
+| Device | PICO Space Pro only |
 
 > Hand tracking (`HandTrackingProvider`) is annotated `@RequiredFullSpace` and **must run inside an immersive Stage**, not in a 2D window container. See the demo's `HandMatchStage`.
 
@@ -261,7 +261,7 @@ The `demo/` module is a complete sample app demonstrating:
 - Recording custom gestures + JSON view/copy + persistence
 - Mirror matching / threshold slider / skeleton-visibility toggle
 
-Build with `./gradlew :demo:assembleDebug` and install on a PICO headset.
+Build with `./gradlew :demo:assembleDebug` and install on PICO Space Pro.
 
 ---
 

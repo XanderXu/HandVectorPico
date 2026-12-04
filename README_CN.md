@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-[HandVector](https://github.com/XanderXu/HandVector)（visionOS / Swift）的 PICO 移植版 —— 用 Kotlin 重写，对接 PICO Spatial SDK 的手部追踪，在 PICO 头显上做静态手势匹配。
+[HandVector](https://github.com/XanderXu/HandVector)（visionOS / Swift）的 PICO 移植版 —— 用 Kotlin 重写，对接 PICO Spatial SDK 的手部追踪，提供静态手势匹配，**仅支持 PICO Space Pro** 设备。
 
 ## 目录
 
@@ -68,6 +68,7 @@ val snapshot = computeMatch(
 
 ```bash
 # 需先配置 PICO SDK Manager（local.properties 设 spatial.tools.dir）
+# 在 PICO Space Pro 上安装并运行示例
 ./gradlew :demo:assembleDebug
 adb install demo/build/outputs/apk/debug/demo-debug.apk
 ```
@@ -82,7 +83,7 @@ adb install demo/build/outputs/apk/debug/demo-debug.apk
 | compileSdk / minSdk / targetSdk | 35 |
 | ABI | `arm64-v8a` |
 | Java / Kotlin | 11 |
-| 设备 | PICO 4 Ultra 等（需手部追踪能力） |
+| 设备 | 仅支持 PICO Space Pro |
 
 ## License
 

@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-PICO 头显上的静态手势匹配库 —— 移植自 [HandVector](https://github.com/XanderXu/HandVector)（visionOS / Swift），用 Kotlin 重写，对接 PICO Spatial SDK 的手部追踪。
+**仅支持 PICO Space Pro** 的静态手势匹配库 —— 移植自 [HandVector](https://github.com/XanderXu/HandVector)（visionOS / Swift），用 Kotlin 重写，对接 PICO Spatial SDK 的手部追踪。其他 PICO 设备不在支持范围内。
 
 提供两种手势度量方案：
 
@@ -26,7 +26,7 @@ PICO 头显上的静态手势匹配库 —— 移植自 [HandVector](https://git
 
 ## 集成
 
-本库通过 **JitPack** 发布，目标 PICO Spatial SDK（minSdk 35，仅 PICO 头显）。
+本库通过 **JitPack** 发布，目标 PICO Spatial SDK（minSdk 35，仅支持 PICO Space Pro）。
 
 ### 1. 添加仓库与依赖
 
@@ -77,7 +77,7 @@ implementation(project(":library"))
 | ABI | `arm64-v8a` |
 | Java / Kotlin | 11 |
 | PICO Spatial SDK BOM | 0.13.3 |
-| 设备 | PICO 4 Ultra 等（需手部追踪能力） |
+| 设备 | 仅支持 PICO Space Pro |
 
 > 手部追踪（`HandTrackingProvider`）标注了 `@RequiredFullSpace`，**必须在沉浸空间（Stage）中运行**，2D 窗口容器里拿不到数据。参考 demo 的 `HandMatchStage`。
 
@@ -263,7 +263,7 @@ PICO 的关节旋转约定是**骨头沿 Z 轴**，而算法（尤其 FingerShap
 - 录制自定义手势 + JSON 查看/复制 + 持久化
 - 镜像匹配 / 阈值调节 / 骨架可视化开关
 
-直接 `./gradlew :demo:assembleDebug` 编译，安装到 PICO 头显运行。
+直接 `./gradlew :demo:assembleDebug` 编译，安装到 PICO Space Pro 运行。
 
 ---
 

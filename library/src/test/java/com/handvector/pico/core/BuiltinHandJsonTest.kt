@@ -12,14 +12,14 @@ import org.junit.Test
 
 /**
  * Loads the real BuiltinHand.json (the same file shipped with the original
- * HandVector Swift library) from test resources and verifies the Kotlin port can
+ * HandVector Swift library) from the shipped asset and verifies the Kotlin port can
  * parse it and produce well-formed HVHandInfo objects.
  */
 class BuiltinHandJsonTest {
 
     private fun loadDict(): Map<String, HVHandJsonModel> {
         val res = javaClass.classLoader!!.getResourceAsStream("BuiltinHand.json")
-        assertNotNull("BuiltinHand.json test resource missing", res)
+        assertNotNull("BuiltinHand.json production asset missing", res)
         return HVHandJsonModel.fromJsonDict(res)
     }
 

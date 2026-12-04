@@ -2,7 +2,7 @@
 
 [中文版本](./README_CN.md)
 
-A PICO port of [HandVector](https://github.com/XanderXu/HandVector) (visionOS / Swift) — rewritten in Kotlin on top of the PICO Spatial SDK hand tracking, bringing static hand-gesture matching to PICO headsets.
+A PICO port of [HandVector](https://github.com/XanderXu/HandVector) (visionOS / Swift) — rewritten in Kotlin on top of the PICO Spatial SDK hand tracking for static hand-gesture matching. Device support is limited to **PICO Space Pro**.
 
 ## Table of Contents
 
@@ -68,6 +68,7 @@ val snapshot = computeMatch(
 
 ```bash
 # First set up the PICO SDK Manager (spatial.tools.dir in local.properties)
+# Build and install the demo on PICO Space Pro
 ./gradlew :demo:assembleDebug
 adb install demo/build/outputs/apk/debug/demo-debug.apk
 ```
@@ -82,7 +83,7 @@ adb install demo/build/outputs/apk/debug/demo-debug.apk
 | compileSdk / minSdk / targetSdk | 35 |
 | ABI | `arm64-v8a` |
 | Java / Kotlin | 11 |
-| Device | PICO 4 Ultra etc. (hand-tracking capable) |
+| Device | PICO Space Pro only |
 
 ## License
 
